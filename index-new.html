@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#05030a">
+<title>Для тебя 🌸</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05030a;color:#fff;font-family:Arial,sans-serif}
+body{display:flex;align-items:center;justify-content:center}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.panel{position:fixed;left:0;right:0;bottom:22px;text-align:center;padding:12px;z-index:2;pointer-events:none}
+h1{font-size:clamp(22px,6vw,32px);font-weight:500;margin:0 0 8px;color:#ffe4f1;text-shadow:0 0 18px #ff5ba7}
+p{font-size:14px;color:#d9c6d3;margin:0 0 14px}
+button{pointer-events:auto;border:1px solid #ff9ac8;background:#351326;color:#ffe7f2;border-radius:24px;padding:11px 20px;font-size:15px}
+</style>
+</head>
+<body>
+<canvas id="flower"></canvas>
+<div class="panel">
+<h1>Для тебя 💗</h1>
+<p>Коснись цветка и покрути его пальцем</p>
+<button id="music">♫ Включить музыку</button>
+</div>
+<script>
+(() => {
+'use strict';
+const canvas=document.getElementById('flower');
+const ctx=canvas.getContext('2d');
+let w=0,h=0,dpr=1,rot=0,drag=false,lastX=0,audio=null,gain=null,music=false;
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  w=window.innerWidth; h=window.innerHeight;
+  canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',resize); resize();
+
+function petal(len,width,shade){
+  const g=ctx.createLinearGradient(0,-len,0,0);
+  g.addColorStop(0,'#fffaff');
+  g.addColorStop(.28,shade);
+  g.addColorStop(.72,'#f28ab9');
+  g.addColorStop(1,'#b93679');
+  ctx.fillStyle=g;
+  ctx.shadowColor='rgba(255,105,180,.55)';
+  ctx.shadowBlur=14;
+  ctx.beginPath();
+  ctx.moveTo(0,0);
+  ctx.bezierCurveTo(-width*.95,-len*.24,-width,-len*.82,0,-len);
+  ctx.bezierCurveTo(width,-len*.82,width*.95,-len*.24,0,0);
+  ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle='rgba(255,255,255,.52)';
+  ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(0,-4);ctx.quadraticCurveTo(2,-len*.48,0,-len*.88);ctx.stroke();
+}
+function draw(time){
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2, cy=h*.39;
+  const scale=Math.min(w,h)*.00305;
+  const spin=rot+time*.00012;
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.scale(scale,scale);
+
+  const halo=ctx.createRadialGradient(0,0,8,0,0,205);
+  halo.addColorStop(0,'rgba(255,135,190,.25)');
+  halo.addColorStop(1,'rgba(255,50,130,0)');
+  ctx.fillStyle=halo;ctx.beginPath();ctx.arc(0,0,205,0,Math.PI*2);ctx.fill();
+
+  // Задний слой лепестков
+  for(let i=0;i<16;i++){
+    ctx.save();ctx.rotate(i*Math.PI*2/16+spin*.7);
+    ctx.translate(0,5);petal(116,39,'#ffd9eb');ctx.restore();
+  }
+  // Средний слой
+  for(let i=0;i<13;i++){
+    ctx.save();ctx.rotate(i*Math.PI*2/13-spin*.9+.12);
+    ctx.translate(0,-12);petal(91,34,'#ffb9d8');ctx.restore();
+  }
+  // Внутренний слой
+  for(let i=0;i<9;i++){
+    ctx.save();ctx.rotate(i*Math.PI*2/9+spin*1.1);
+    ctx.translate(0,-23);petal(66,27,'#fff0f7');ctx.restore();
+  }
+
+  // Стебель и листья
+  ctx.shadowBlur=0;
+  ctx.strokeStyle='#4b9b67';ctx.lineWidth=8;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(0,28);ctx.quadraticCurveTo(24,125,-5,265);ctx.stroke();
+  ctx.fillStyle='#398956';
+  ctx.beginPath();ctx.moveTo(-2,153);ctx.quadraticCurveTo(-72,111,-66,164);ctx.quadraticCurveTo(-37,188,-2,153);ctx.fill();
+  ctx.beginPath();ctx.moveTo(1,205);ctx.quadraticCurveTo(69,162,65,215);ctx.quadraticCurveTo(34,237,1,205);ctx.fill();
+
+  // Серединка цветка
+  const center=ctx.createRadialGradient(-9,-10,2,0,0,29);
+  center.addColorStop(0,'#fffbd8');center.addColorStop(.48,'#ffd27d');center.addColorStop(1,'#d9823c');
+  ctx.fillStyle=center;ctx.shadowColor='#ffc36f';ctx.shadowBlur=20;
+  ctx.beginPath();ctx.arc(0,0,27,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  for(let i=0;i<34;i++){
+    const a=i*2.399,r=7+(i%5)*3;
+    ctx.fillStyle='rgba(143,76,34,.55)';
+    ctx.beginPath();ctx.arc(Math.cos(a)*r,Math.sin(a)*r,1.7,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+canvas.addEventListener('pointerdown',e=>{
+  drag=true;lastX=e.clientX;
+  try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+});
+canvas.addEventListener('pointermove',e=>{
+  if(drag){rot+=(e.clientX-lastX)*.012;lastX=e.clientX;}
+});
+function stopDrag(){drag=false;}
+canvas.addEventListener('pointerup',stopDrag);
+canvas.addEventListener('pointercancel',stopDrag);
+
+document.getElementById('music').addEventListener('click',async()=>{
+  if(!audio){
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)return;
+    audio=new AudioCtx();
+    gain=audio.createGain();gain.gain.value=0;gain.connect(audio.destination);
+    const notes=[261.63,329.63,392.00,329.63,293.66,349.23,392.00,349.23];
+    let index=0;
+    function playNote(){
+      if(!music||!audio)return;
+      const osc=audio.createOscillator();
+      const noteGain=audio.createGain();
+      osc.type='sine';osc.frequency.value=notes[index%notes.length];
+      noteGain.gain.setValueAtTime(.0001,audio.currentTime);
+      noteGain.gain.exponentialRampToValueAtTime(.045,audio.currentTime+.08);
+      noteGain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.48);
+      osc.connect(noteGain);noteGain.connect(audio.destination);
+      osc.start();osc.stop(audio.currentTime+.5);
+      index++;
+      window.setTimeout(playNote,520);
+    }
+    audio._startMusic=playNote;
+  }
+  if(audio.state==='suspended')await audio.resume();
+  music=!music;
+  if(music)audio._startMusic();
+  document.getElementById('music').textContent=music?'♫ Выключить музыку':'♫ Включить музыку';
+});
+})();
+</script>
+</body>
+</html>
