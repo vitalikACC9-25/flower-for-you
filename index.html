@@ -1,0 +1,236 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Цветок для тебя 🌸</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #050509;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+h1 {
+  font-size: 27px;
+  color: #ffd9ed;
+  text-shadow: 0 0 15px #ff70bb;
+  margin-bottom: 5px;
+}
+
+p {
+  color: #d9c6d4;
+  font-size: 14px;
+}
+
+.scene {
+  width: min(90vw, 430px);
+  height: min(65vh, 500px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: pan-y;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+button {
+  border: 1px solid #ff9acb;
+  border-radius: 30px;
+  padding: 14px 27px;
+  color: white;
+  background: linear-gradient(135deg,#d72b82,#8535b5);
+  font-size: 16px;
+  box-shadow: 0 0 20px #e64caa66;
+  margin-top: 10px;
+}
+</style>
+</head>
+<body>
+
+<h1>🌸 Цветок для тебя 🌸</h1>
+<p>Поверни цветок пальцем</p>
+
+<div class="scene">
+  <canvas id="flower"></canvas>
+</div>
+
+<button id="musicButton">🎵 Включить музыку</button>
+<p>С любовью ❤️</p>
+
+<audio id="music" loop preload="auto">
+  <source src="atlasaudio-love-piano-520077.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const canvas = document.getElementById("flower");
+const ctx = canvas.getContext("2d");
+
+let angle = 0;
+let dragging = false;
+let lastX = 0;
+
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+
+function petal(x, y, a, length, width, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(a);
+
+  const gradient = ctx.createLinearGradient(0, 0, 0, -length);
+  gradient.addColorStop(0, "#fff0f8");
+  gradient.addColorStop(0.5, color);
+  gradient.addColorStop(1, "#ffffff");
+
+  ctx.fillStyle = gradient;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 14;
+
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(
+    -width, -length * 0.35,
+    -width * 0.65, -length * 0.9,
+    0, -length
+  );
+  ctx.bezierCurveTo(
+    width * 0.65, -length * 0.9,
+    width, -length * 0.35,
+    0, 0
+  );
+  ctx.fill();
+  ctx.restore();
+}
+
+function draw() {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+
+  const cx = w / 2;
+  const cy = h * 0.43;
+  const scale = Math.min(w, h) / 360;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+
+  // Стебель
+  ctx.shadowColor = "#36d879";
+  ctx.shadowBlur = 12;
+  ctx.strokeStyle = "#35b96a";
+  ctx.lineWidth = 7 * scale;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(0, 10 * scale);
+  ctx.quadraticCurveTo(
+    -15 * scale, 95 * scale,
+    0, 190 * scale
+  );
+  ctx.stroke();
+
+  // Листья
+  ctx.fillStyle = "#31b96b";
+  ctx.beginPath();
+  ctx.ellipse(-35*scale, 115*scale, 35*scale, 12*scale, -0.5, 0, Math.PI*2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(32*scale, 155*scale, 34*scale, 12*scale, 0.5, 0, Math.PI*2);
+  ctx.fill();
+
+  // Наружные лепестки
+  for (let i = 0; i < 12; i++) {
+    petal(0, 0, i * Math.PI / 6, 105*scale, 32*scale, "#ff83c4");
+  }
+
+  // Средние лепестки
+  for (let i = 0; i < 10; i++) {
+    petal(0, 0, i * Math.PI / 5 + 0.15, 80*scale, 27*scale, "#ffd0e8");
+  }
+
+  // Внутренние лепестки
+  for (let i = 0; i < 8; i++) {
+    petal(0, 0, i * Math.PI / 4, 53*scale, 21*scale, "#ffffff");
+  }
+
+  // Серединка
+  const center = ctx.createRadialGradient(0, 0, 2, 0, 0, 22*scale);
+  center.addColorStop(0, "#fff8a8");
+  center.addColorStop(0.5, "#ffcf57");
+  center.addColorStop(1, "#e98a32");
+
+  ctx.fillStyle = center;
+  ctx.shadowColor = "#ffca54";
+  ctx.shadowBlur = 20;
+  ctx.beginPath();
+  ctx.arc(0, 0, 19*scale, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+canvas.addEventListener("pointerdown", e => {
+  dragging = true;
+  lastX = e.clientX;
+  canvas.setPointerCapture(e.pointerId);
+});
+
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  angle += (e.clientX - lastX) * 0.012;
+  lastX = e.clientX;
+  draw();
+});
+
+canvas.addEventListener("pointerup", () => dragging = false);
+canvas.addEventListener("pointercancel", () => dragging = false);
+
+window.addEventListener("resize", resize);
+
+const music = document.getElementById("music");
+const button = document.getElementById("musicButton");
+
+button.addEventListener("click", async () => {
+  try {
+    if (music.paused) {
+      await music.play();
+      button.textContent = "⏸ Выключить музыку";
+    } else {
+      music.pause();
+      button.textContent = "🎵 Включить музыку";
+    }
+  } catch (error) {
+    button.textContent = "Не удалось включить музыку";
+  }
+});
+
+music.addEventListener("pause", () => {
+  button.textContent = "🎵 Включить музыку";
+});
+
+resize();
+</script>
+
+</body>
+</html>
